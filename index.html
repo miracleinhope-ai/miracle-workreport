@@ -34,8 +34,16 @@
 .loginRight h2{font-size:1.5rem;font-weight:800;color:#1A0F2E;margin-bottom:6px}
 .loginRightSub{color:#3B1B4F;font-size:.88rem;line-height:1.5;margin-bottom:24px}
 .loginFieldLabel{display:block;font-size:.78rem;font-weight:700;color:#1A0F2E;margin-bottom:6px}
-.loginRight select,.loginRight input{width:100%;padding:12px 14px;border:1.5px solid #D6598F;border-radius:10px;font-size:.94rem;margin-bottom:16px;outline:none;color:#1A0F2E;background:#fff}
-.loginRight select:focus,.loginRight input:focus{border-color:#7A2E6F;box-shadow:0 0 0 3px rgba(122,46,111,.22)}
+.loginRight select,.loginRight input:not([type="checkbox"]){width:100%;padding:12px 14px;border:1.5px solid #D6598F;border-radius:10px;font-size:.94rem;margin-bottom:16px;outline:none;color:#1A0F2E;background:#fff}
+.loginRight select:focus,.loginRight input:not([type="checkbox"]):focus{border-color:#7A2E6F;box-shadow:0 0 0 3px rgba(122,46,111,.22)}
+.loginSkWrap{margin:-4px 0 14px 0}
+.loginSkLabel{display:flex;align-items:flex-start;gap:8px;font-size:.78rem;line-height:1.45;color:#3B1B4F;cursor:pointer;user-select:none}
+.loginSkLabel input[type="checkbox"]{width:16px;height:16px;margin:1px 0 0 0;accent-color:#7A2E6F;cursor:pointer;flex-shrink:0}
+.loginSkLink{color:#7A2E6F;font-weight:700;text-decoration:underline;cursor:pointer}
+.loginSkLink:hover{color:#1A0F2E}
+.loginSecondaryActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.btnLoginOutline{width:100%;padding:10px 8px;background:transparent;color:#3B1B4F;border:1.5px solid #D6598F;border-radius:10px;font-size:.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,border-color .15s}
+.btnLoginOutline:hover{background:rgba(255,255,255,.55);border-color:#7A2E6F}
 .btnLogin{width:100%;padding:13px;background:#FF6B6B;color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(255,107,107,.35);transition:transform .15s ease,filter .15s ease}
 .btnLogin:hover{transform:translateY(-1px);filter:brightness(.94)}
 .loginRightFoot{margin-top:20px;font-size:.76rem;color:var(--sub);text-align:center}
@@ -327,11 +335,22 @@ table thead th:last-child,.tblNeonBlue thead th:last-child{border-radius:0 8px 8
       <select id="loginUser"><option value="">⏳ Memuat pengguna...</option></select>
       <label class="loginFieldLabel" for="loginPin">PIN Akses</label>
       <input type="password" id="loginPin" placeholder="PIN (kosongkan jika tidak ada)"/>
+      <div class="loginSkWrap">
+        <label class="loginSkLabel" for="loginSkAgree">
+          <input type="checkbox" id="loginSkAgree" checked/>
+          <span>Saya telah membaca dan menyetujui <a href="javascript:void(0)" onclick="event.preventDefault();event.stopPropagation();openLoginSK()" class="loginSkLink">Syarat &amp; Ketentuan User</a></span>
+        </label>
+      </div>
       <button class="btnLogin" onclick="doLogin()">Masuk →</button>
       <p id="loginErr" style="color:#dc2626;font-size:.82rem;margin-top:10px;min-height:18px"></p>
-      <button onclick="openLoginManual()" style="width:100%;padding:10px;background:transparent;color:#3B1B4F;border:1.5px solid #D6598F;border-radius:10px;font-size:.86rem;font-weight:600;cursor:pointer;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s">
-        📖 Lihat Manual Pengguna
-      </button>
+      <div class="loginSecondaryActions">
+        <button type="button" onclick="openLoginManual()" class="btnLoginOutline">
+          📖 Manual Pengguna
+        </button>
+        <button type="button" onclick="openLoginSK()" class="btnLoginOutline">
+          📜 S&amp;K User
+        </button>
+      </div>
       <div class="loginRightFoot">
         Miracle Work Report · Powered by nextBO
       </div>
@@ -650,9 +669,11 @@ async function initLogin(){
 async function doLogin(){
   const uid=document.getElementById('loginUser').value;
   const pin=document.getElementById('loginPin').value;
+  const skAgree=document.getElementById('loginSkAgree');
   const err=document.getElementById('loginErr');
   err.textContent='';
   if(!uid){ err.textContent='Pilih user terlebih dahulu!'; return; }
+  if(skAgree && !skAgree.checked){ err.textContent='⚠️ Anda wajib menyetujui Syarat & Ketentuan User sebelum masuk.'; return; }
   const {data:users}=await sb.from('users').select('*').eq('id',uid);
   const user=users&&users[0];
   if(!user){ err.textContent='User tidak ditemukan!'; return; }
@@ -4148,10 +4169,103 @@ function closeLoginManual(){
   if(ov) ov.style.display = 'none';
 }
 
+function renderLoginSK(){
+  const items = [
+    {
+      no: '1',
+      title: 'Kerahasiaan Akun &amp; PIN Akses',
+      desc: 'Setiap pengguna bertanggung jawab penuh atas keamanan akun dan PIN masing-masing. Dilarang membagikan PIN kepada rekan kerja atau pihak lain, serta dilarang masuk menggunakan akun milik pengguna lain.'
+    },
+    {
+      no: '2',
+      title: 'Absensi Masuk &amp; Batas Waktu Server (WITA)',
+      desc: 'Setiap aktivitas login pertama pada hari kerja otomatis tercatat sebagai absensi masuk berdasarkan jam server WITA. Batas waktu masuk tepat waktu adalah pukul <b>08:00 WITA</b>; login setelah pukul 08:00 WITA tercatat sebagai keterlambatan yang memengaruhi KPI kepatuhan (K5).'
+    },
+    {
+      no: '3',
+      title: 'Kemandirian Pencatatan Tindakan (Mulai &amp; Closing)',
+      desc: 'Pengguna wajib membuat rencana harian, menekan tombol <b>▶ Mulai</b> saat benar-benar memulai pekerjaan, dan menekan <b>⏹ Closing</b> saat selesai atau berhenti bekerja secara mandiri dan jujur. Tombol Mulai/Closing hanya dapat dijalankan oleh pelaksana pekerjaan itu sendiri.'
+    },
+    {
+      no: '4',
+      title: 'Kewajiban Closing Akhir Hari',
+      desc: 'Sebelum mengakhiri hari kerja, setiap pengguna wajib melakukan <b>Closing Akhir Hari</b> agar jam keluar tercatat valid. Apabila Closing Akhir Hari hari kerja sebelumnya belum dilakukan, sistem otomatis mengunci akses penambahan tindakan baru sampai closing diselesaikan.'
+    },
+    {
+      no: '5',
+      title: 'Penugasan, Diskusi, Arahan &amp; Integritas Data',
+      desc: 'Penugasan tindakan ke staf lain hanya merupakan wewenang Superadmin. Setiap arahan dan tanggapan diskusi dari pimpinan wajib dibaca, ditindaklanjuti, serta dikonfirmasi. Dilarang memanipulasi waktu kerja, periode buku, maupun status kendala.'
+    },
+    {
+      no: '6',
+      title: 'Kerahasiaan Data Klien &amp; Sanksi Pelanggaran',
+      desc: 'Seluruh data klien, dokumen perpajakan/akuntansi, serta rekap laporan kerja dalam aplikasi ini merupakan informasi rahasia internal perusahaan dan dilarang disebarluaskan. Pelanggaran terhadap syarat &amp; ketentuan dapat dikenai sanksi berupa <b>penonaktifan (suspend) akun sementara</b> maupun tindakan disiplin oleh Superadmin.'
+    }
+  ];
+
+  return `<div style="display:grid;gap:12px">
+    <div style="background:#fdf7f6;border:1.5px solid #F4D7D4;border-radius:12px;padding:14px 16px;font-size:.86rem;line-height:1.55;color:#3B1B4F">
+      Dengan masuk (<i>login</i>) ke aplikasi <b>Miracle Work Report</b>, setiap pengguna menyatakan telah membaca, memahami, dan bersedia mematuhi seluruh ketentuan kerja berikut:
+    </div>
+    ${items.map(it=>`
+      <div style="display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #F4D7D4;border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px rgba(59,27,79,.04)">
+        <div style="width:28px;height:28px;border-radius:8px;background:#3B1B4F;color:#fff;font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">${it.no}</div>
+        <div>
+          <div style="font-weight:700;color:#1A0F2E;font-size:.93rem;margin-bottom:4px">${it.title}</div>
+          <div style="font-size:.83rem;line-height:1.55;color:#4a3556">${it.desc}</div>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+function openLoginSK(){
+  let ov = document.getElementById('loginSkOv');
+  if(ov){ ov.style.display='flex'; ov.scrollTop = 0; return; }
+  ov = document.createElement('div');
+  ov.id = 'loginSkOv';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:1500;display:flex;align-items:flex-start;justify-content:center;padding:16px 12px;overflow-y:auto';
+  ov.innerHTML = `<div style="background:#fff;border-radius:16px;width:100%;max-width:780px;padding:24px 28px;position:relative;margin:16px auto 40px auto;box-shadow:0 12px 36px rgba(0,0,0,.35)">
+    <div style="position:sticky;top:-16px;z-index:100;background:rgba(255,255,255,0.96);backdrop-filter:blur(8px);border-bottom:1.5px solid #F4D7D4;padding:12px 18px;margin:-24px -28px 18px -28px;display:flex;justify-content:space-between;align-items:center;border-top-left-radius:16px;border-top-right-radius:16px;box-shadow:0 2px 10px rgba(59,27,79,.06)">
+      <div style="font-weight:800;color:#3B1B4F;font-size:1rem;display:flex;align-items:center;gap:8px">
+        <span>📜</span> Syarat &amp; Ketentuan User (S&amp;K)
+      </div>
+      <button onclick="closeLoginSK()" style="background:#FF6B6B;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:.84rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(255,107,107,.35)">
+        ✕ Tutup
+      </button>
+    </div>
+    ${renderLoginSK()}
+    <div style="text-align:center;margin-top:22px;padding:18px;background:#fdf7f6;border-radius:12px;border:1.5px dashed #D6598F;display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+      <button onclick="acceptLoginSK()" style="background:#10b981;color:#fff;border:none;border-radius:10px;padding:11px 22px;font-size:.9rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(16,185,129,.3)">
+        ✅ Saya Setuju &amp; Kembali ke Login
+      </button>
+      <button onclick="closeLoginSK()" style="background:#FF6B6B;color:#fff;border:none;border-radius:10px;padding:11px 20px;font-size:.9rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px">
+        ✕ Tutup
+      </button>
+    </div>
+  </div>`;
+  ov.addEventListener('click', e=>{ if(e.target===ov) closeLoginSK(); });
+  document.body.appendChild(ov);
+}
+
+function closeLoginSK(){
+  const ov = document.getElementById('loginSkOv');
+  if(ov) ov.style.display = 'none';
+}
+
+function acceptLoginSK(){
+  const cb = document.getElementById('loginSkAgree');
+  if(cb) cb.checked = true;
+  const err = document.getElementById('loginErr');
+  if(err && err.textContent.includes('Syarat & Ketentuan')) err.textContent = '';
+  closeLoginSK();
+}
+
 window.addEventListener('keydown', e=>{
   if(e.key==='Escape'){
     const ov = document.getElementById('loginManualOv');
     if(ov && ov.style.display!=='none') closeLoginManual();
+    const skOv = document.getElementById('loginSkOv');
+    if(skOv && skOv.style.display!=='none') closeLoginSK();
   }
 });
 
